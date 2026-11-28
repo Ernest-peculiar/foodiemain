@@ -633,7 +633,7 @@ async function handleOrderAwaitAddress(text, name, session, shortName, phone) {
     return {
       replies: {
         type: "text",
-        body: `Please type your *exact delivery address* — street name, house number or a nearby landmark, and the area.`,
+        body: `Please type your *exact delivery  address* — street name, house number or a nearby landmark, and the area.`,
       },
       nextStage: STAGES.ORDER_AWAIT_ADDRESS,
       sessionData: {
@@ -735,10 +735,7 @@ async function handleOrderAwaitAddress(text, name, session, shortName, phone) {
 
   const payoutVendor =
     (vendor.id && (await getVendorRecordById(vendor.id))) || vendor;
-  if (
-    payoutVendor.is_active === false ||
-    payoutVendor.is_open === false
-  ) {
+  if (payoutVendor.is_active === false || payoutVendor.is_open === false) {
     return getVendorUnavailableReply(vendor);
   }
   const paystackSubaccountCode =
