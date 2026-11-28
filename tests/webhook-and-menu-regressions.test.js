@@ -4,6 +4,7 @@ const {
   shouldProcessWhatsAppMessage,
   hasMenuContent,
   filterVendorsByMeals,
+  isOrderCancellation,
 } = require("../lib/utils");
 const createDatabase = require("../lib/database");
 const dispatch = require("../lib/order-dispatch");
@@ -17,6 +18,34 @@ test("shouldProcessWhatsAppMessage ignores duplicate webhook delivery IDs", () =
   assert.equal(shouldProcessWhatsAppMessage({ id: "wamid_1" }, seen), true);
   assert.equal(shouldProcessWhatsAppMessage({ id: "wamid_1" }, seen), false);
   assert.equal(shouldProcessWhatsAppMessage({ id: "wamid_2" }, seen), true);
+});
+
+test("order cancellation intent recognizes direct and conversational requests", () => {
+  for (const message of [
+    "cancel",
+    "Cancel my order please",
+    "I want to cancel the order",
+    "I don't want this order anymore",
+    "stop ordering",
+    "never mind",
+  ]) {
+    assert.equal(isOrderCancellation(message), true, message);
+  }
+
+  assert.equal(isOrderCancellation("I can't decide what to order"), false);
+  assert.equal(isOrderCancellation("Don't cancel my order"), false);
+  assert.equal(isOrderCancellation("I don't want to cancel"), false);
+  assert.equal(isOrderCancellation("Can I order jollof rice?"), false);
+});
+
+test("order cancellation clears the in-progress order session", () => {
+  const stageHandlers = createStageHandlers({});
+  const result = stageHandlers.handleOrderCancellation();
+
+  assert.equal(result.nextStage, null);
+  assert.deepEqual(result.sessionData, {});
+  assert.match(result.replies.body, /cancelled your order/i);
+  assert.match(result.replies.body, /haven't been charged/i);
 });
 
 test("driver pickup confirms status and sends the next delivery button", async () => {

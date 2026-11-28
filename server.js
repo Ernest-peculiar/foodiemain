@@ -93,6 +93,7 @@ const {
   stripOrderFiller,
   isValidWhatsAppPayload,
   looksLikeOrderRequest,
+  isOrderCancellation,
   buildVendorWelcomeMessage,
   shouldProcessIncomingWebhookMessage,
   hasMenuContent,
@@ -202,6 +203,7 @@ const {
   handleRecommendMeals,
   handleOrderAskWhat,
   handleOrderNow,
+  handleOrderCancellation,
   handleReorderLast,
   handleAskLastMeal,
   handleAskMood,
@@ -875,6 +877,20 @@ const STAGE_HANDLERS = {
 async function buildReply(text, name = "friend", session = {}, phone) {
   const normalized = text.trim().toLowerCase();
   const shortName = name.split(" ")[0] || "friend";
+  const orderStages = [
+    STAGES.ORDER_ASK_WHAT,
+    STAGES.ORDER_SELECT_RESTAURANT,
+    STAGES.ORDER_SELECT_COMBO,
+    STAGES.ORDER_ENTER_QTY,
+    STAGES.ORDER_AWAIT_ADDRESS,
+  ];
+
+  if (
+    orderStages.includes(session.stage) &&
+    isOrderCancellation(text)
+  ) {
+    return handleOrderCancellation();
+  }
 
   if (!normalized || ["hi", "hello", "hey", "start"].includes(normalized)) {
     if (session.stage) return handleResumePrompt(session, shortName);
