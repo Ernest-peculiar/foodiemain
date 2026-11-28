@@ -48,6 +48,58 @@ test("order cancellation clears the in-progress order session", () => {
   assert.match(result.replies.body, /cancelled the current order flow/i);
 });
 
+test("cancel stops ordering from menu selection and quantity stages", async () => {
+  const stageHandlers = createStageHandlers({
+    STAGES: {
+      ORDER_ENTER_QTY: "order_enter_qty",
+    },
+  });
+  const session = {
+    selectedVendor: { name: "Dukes" },
+    menuItems: [{ title: "Rice", price: 100 }],
+    selectedComboIdx: 0,
+    cart: [],
+  };
+
+  const quantityCancellation = await stageHandlers.handleOrderEnterQty(
+    "cancel",
+    "Jane",
+    session,
+  );
+  const menuCancellation = await stageHandlers.handleOrderSelectCombo(
+    "cancel order",
+    "Jane",
+    session,
+  );
+
+  assert.equal(quantityCancellation.nextStage, null);
+  assert.equal(menuCancellation.nextStage, null);
+  assert.match(quantityCancellation.replies.body, /cancelled/i);
+  assert.match(menuCancellation.replies.body, /cancelled/i);
+});
+
+test("invalid quantity text asks again instead of silently adding one item", async () => {
+  const stageHandlers = createStageHandlers({
+    STAGES: {
+      ORDER_ENTER_QTY: "order_enter_qty",
+    },
+    getProfile: async () => ({}),
+  });
+  const result = await stageHandlers.handleOrderEnterQty(
+    "not a number",
+    "Jane",
+    {
+      selectedVendor: { name: "Dukes" },
+      menuItems: [{ title: "Rice", price: 100 }],
+      selectedComboIdx: 0,
+      cart: [],
+    },
+  );
+
+  assert.equal(result.nextStage, "order_enter_qty");
+  assert.match(result.replies.body, /enter a quantity as a number/i);
+});
+
 test("driver pickup confirms status and sends the next delivery button", async () => {
   const sentMessages = [];
   const handlers = createDispatchHandlers({

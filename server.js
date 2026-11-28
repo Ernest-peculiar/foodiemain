@@ -615,6 +615,8 @@ function getVendorUnavailableReply(vendor) {
 }
 
 async function handleOrderAwaitAddress(text, name, session, shortName, phone) {
+  if (isOrderCancellation(text)) return handleOrderCancellation();
+
   const menuItems = Array.isArray(session.menuItems) ? session.menuItems : [];
   const cart =
     Array.isArray(session.cart) && session.cart.length
