@@ -93,6 +93,7 @@ const {
   stripOrderFiller,
   isValidWhatsAppPayload,
   looksLikeOrderRequest,
+  isOrderCancellation,
   buildVendorWelcomeMessage,
   shouldProcessIncomingWebhookMessage,
   hasMenuContent,
@@ -202,6 +203,7 @@ const {
   handleRecommendMeals,
   handleOrderAskWhat,
   handleOrderNow,
+  handleOrderCancellation,
   handleReorderLast,
   handleAskLastMeal,
   handleAskMood,
@@ -613,6 +615,8 @@ function getVendorUnavailableReply(vendor) {
 }
 
 async function handleOrderAwaitAddress(text, name, session, shortName, phone) {
+  if (isOrderCancellation(text)) return handleOrderCancellation();
+
   const menuItems = Array.isArray(session.menuItems) ? session.menuItems : [];
   const cart =
     Array.isArray(session.cart) && session.cart.length
@@ -873,6 +877,8 @@ async function buildReply(text, name = "friend", session = {}, phone) {
   const normalized = text.trim().toLowerCase();
   const shortName = name.split(" ")[0] || "friend";
 
+  if (isOrderCancellation(text)) return handleOrderCancellation();
+
   if (!normalized || ["hi", "hello", "hey", "start"].includes(normalized)) {
     if (session.stage) return handleResumePrompt(session, shortName);
     const profile = await getProfile(phone);
@@ -983,12 +989,26 @@ async function handleIncomingMessage(message, value) {
     message.interactive?.list_reply?.title ||
     "";
 
-  const registrationReply = await handleRegistrationFlow(text, from, session);
-  const menuManagementReply = registrationReply
+  const cancellationReply = isOrderCancellation(text)
+    ? handleOrderCancellation()
+    : null;
+  const registrationReply = cancellationReply
+    ? null
+    : await handleRegistrationFlow(text, from, session);
+  const menuManagementReply = cancellationReply || registrationReply
     ? null
     : await handleVendorMenuCommands(text, from, session, supabase);
 
-  if (registrationReply) {
+  if (cancellationReply) {
+    await logMessage(
+      from,
+      "inbound",
+      originalMessageType || "text",
+      text,
+      message,
+    );
+    result = cancellationReply;
+  } else if (registrationReply) {
     await logMessage(
       from,
       "inbound",
@@ -1094,7 +1114,7 @@ async function handleIncomingMessage(message, value) {
   if (from) {
     if (result.nextStage) {
       await setSession(from, result.nextStage, result.sessionData || {});
-    } else if (session.stage) {
+    } else if (session.stage || cancellationReply) {
       await deleteSession(from);
     }
   }

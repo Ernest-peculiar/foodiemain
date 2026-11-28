@@ -4,6 +4,7 @@ const {
   shouldProcessWhatsAppMessage,
   hasMenuContent,
   filterVendorsByMeals,
+  isOrderCancellation,
 } = require("../lib/utils");
 const createDatabase = require("../lib/database");
 const dispatch = require("../lib/order-dispatch");
@@ -17,6 +18,86 @@ test("shouldProcessWhatsAppMessage ignores duplicate webhook delivery IDs", () =
   assert.equal(shouldProcessWhatsAppMessage({ id: "wamid_1" }, seen), true);
   assert.equal(shouldProcessWhatsAppMessage({ id: "wamid_1" }, seen), false);
   assert.equal(shouldProcessWhatsAppMessage({ id: "wamid_2" }, seen), true);
+});
+
+test("order cancellation intent recognizes direct and conversational requests", () => {
+  for (const message of [
+    "cancel",
+    "CANCEL",
+    "Cancel my order please",
+    "I want to cancel the order",
+    "I don't want this order anymore",
+    "stop ordering",
+    "never mind",
+  ]) {
+    assert.equal(isOrderCancellation(message), true, message);
+  }
+
+  assert.equal(isOrderCancellation("I can't decide what to order"), false);
+  assert.equal(isOrderCancellation("Don't cancel my order"), false);
+  assert.equal(isOrderCancellation("I don't want to cancel"), false);
+  assert.equal(isOrderCancellation("Can I order jollof rice?"), false);
+});
+
+test("order cancellation clears the in-progress order session", () => {
+  const stageHandlers = createStageHandlers({});
+  const result = stageHandlers.handleOrderCancellation();
+
+  assert.equal(result.nextStage, null);
+  assert.deepEqual(result.sessionData, {});
+  assert.match(result.replies.body, /cancelled the current order flow/i);
+});
+
+test("cancel stops ordering from menu selection and quantity stages", async () => {
+  const stageHandlers = createStageHandlers({
+    STAGES: {
+      ORDER_ENTER_QTY: "order_enter_qty",
+    },
+  });
+  const session = {
+    selectedVendor: { name: "Dukes" },
+    menuItems: [{ title: "Rice", price: 100 }],
+    selectedComboIdx: 0,
+    cart: [],
+  };
+
+  const quantityCancellation = await stageHandlers.handleOrderEnterQty(
+    "cancel",
+    "Jane",
+    session,
+  );
+  const menuCancellation = await stageHandlers.handleOrderSelectCombo(
+    "cancel order",
+    "Jane",
+    session,
+  );
+
+  assert.equal(quantityCancellation.nextStage, null);
+  assert.equal(menuCancellation.nextStage, null);
+  assert.match(quantityCancellation.replies.body, /cancelled/i);
+  assert.match(menuCancellation.replies.body, /cancelled/i);
+});
+
+test("invalid quantity text asks again instead of silently adding one item", async () => {
+  const stageHandlers = createStageHandlers({
+    STAGES: {
+      ORDER_ENTER_QTY: "order_enter_qty",
+    },
+    getProfile: async () => ({}),
+  });
+  const result = await stageHandlers.handleOrderEnterQty(
+    "not a number",
+    "Jane",
+    {
+      selectedVendor: { name: "Dukes" },
+      menuItems: [{ title: "Rice", price: 100 }],
+      selectedComboIdx: 0,
+      cart: [],
+    },
+  );
+
+  assert.equal(result.nextStage, "order_enter_qty");
+  assert.match(result.replies.body, /enter a quantity as a number/i);
 });
 
 test("driver pickup confirms status and sends the next delivery button", async () => {
