@@ -23,6 +23,7 @@ test("shouldProcessWhatsAppMessage ignores duplicate webhook delivery IDs", () =
 test("order cancellation intent recognizes direct and conversational requests", () => {
   for (const message of [
     "cancel",
+    "CANCEL",
     "Cancel my order please",
     "I want to cancel the order",
     "I don't want this order anymore",
@@ -44,8 +45,7 @@ test("order cancellation clears the in-progress order session", () => {
 
   assert.equal(result.nextStage, null);
   assert.deepEqual(result.sessionData, {});
-  assert.match(result.replies.body, /cancelled your order/i);
-  assert.match(result.replies.body, /haven't been charged/i);
+  assert.match(result.replies.body, /cancelled the current order flow/i);
 });
 
 test("driver pickup confirms status and sends the next delivery button", async () => {

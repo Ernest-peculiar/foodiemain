@@ -873,25 +873,12 @@ const STAGE_HANDLERS = {
   [STAGES.ORDER_AWAIT_ADDRESS]: handleOrderAwaitAddress,
 };
 
-const ORDER_STAGES = [
-  STAGES.ORDER_ASK_WHAT,
-  STAGES.ORDER_SELECT_RESTAURANT,
-  STAGES.ORDER_SELECT_COMBO,
-  STAGES.ORDER_ENTER_QTY,
-  STAGES.ORDER_AWAIT_ADDRESS,
-];
-
 // Build a reply to user message
 async function buildReply(text, name = "friend", session = {}, phone) {
   const normalized = text.trim().toLowerCase();
   const shortName = name.split(" ")[0] || "friend";
 
-  if (
-    ORDER_STAGES.includes(session.stage) &&
-    isOrderCancellation(text)
-  ) {
-    return handleOrderCancellation();
-  }
+  if (isOrderCancellation(text)) return handleOrderCancellation();
 
   if (!normalized || ["hi", "hello", "hey", "start"].includes(normalized)) {
     if (session.stage) return handleResumePrompt(session, shortName);
@@ -1003,10 +990,9 @@ async function handleIncomingMessage(message, value) {
     message.interactive?.list_reply?.title ||
     "";
 
-  const cancellationReply =
-    ORDER_STAGES.includes(session.stage) && isOrderCancellation(text)
-      ? handleOrderCancellation()
-      : null;
+  const cancellationReply = isOrderCancellation(text)
+    ? handleOrderCancellation()
+    : null;
   const registrationReply = cancellationReply
     ? null
     : await handleRegistrationFlow(text, from, session);
@@ -1129,7 +1115,7 @@ async function handleIncomingMessage(message, value) {
   if (from) {
     if (result.nextStage) {
       await setSession(from, result.nextStage, result.sessionData || {});
-    } else if (session.stage) {
+    } else if (session.stage || cancellationReply) {
       await deleteSession(from);
     }
   }
