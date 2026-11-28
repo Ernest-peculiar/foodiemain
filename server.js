@@ -873,20 +873,21 @@ const STAGE_HANDLERS = {
   [STAGES.ORDER_AWAIT_ADDRESS]: handleOrderAwaitAddress,
 };
 
+const ORDER_STAGES = [
+  STAGES.ORDER_ASK_WHAT,
+  STAGES.ORDER_SELECT_RESTAURANT,
+  STAGES.ORDER_SELECT_COMBO,
+  STAGES.ORDER_ENTER_QTY,
+  STAGES.ORDER_AWAIT_ADDRESS,
+];
+
 // Build a reply to user message
 async function buildReply(text, name = "friend", session = {}, phone) {
   const normalized = text.trim().toLowerCase();
   const shortName = name.split(" ")[0] || "friend";
-  const orderStages = [
-    STAGES.ORDER_ASK_WHAT,
-    STAGES.ORDER_SELECT_RESTAURANT,
-    STAGES.ORDER_SELECT_COMBO,
-    STAGES.ORDER_ENTER_QTY,
-    STAGES.ORDER_AWAIT_ADDRESS,
-  ];
 
   if (
-    orderStages.includes(session.stage) &&
+    ORDER_STAGES.includes(session.stage) &&
     isOrderCancellation(text)
   ) {
     return handleOrderCancellation();
@@ -1002,12 +1003,27 @@ async function handleIncomingMessage(message, value) {
     message.interactive?.list_reply?.title ||
     "";
 
-  const registrationReply = await handleRegistrationFlow(text, from, session);
-  const menuManagementReply = registrationReply
+  const cancellationReply =
+    ORDER_STAGES.includes(session.stage) && isOrderCancellation(text)
+      ? handleOrderCancellation()
+      : null;
+  const registrationReply = cancellationReply
+    ? null
+    : await handleRegistrationFlow(text, from, session);
+  const menuManagementReply = cancellationReply || registrationReply
     ? null
     : await handleVendorMenuCommands(text, from, session, supabase);
 
-  if (registrationReply) {
+  if (cancellationReply) {
+    await logMessage(
+      from,
+      "inbound",
+      originalMessageType || "text",
+      text,
+      message,
+    );
+    result = cancellationReply;
+  } else if (registrationReply) {
     await logMessage(
       from,
       "inbound",
