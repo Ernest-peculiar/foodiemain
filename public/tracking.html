@@ -40,9 +40,16 @@
       .rider small, .hint { color: var(--muted); }
       button { width: 100%; border: 0; border-radius: 28px; padding: 16px 18px; margin-top: 12px; background: var(--green); color: #062a16; font-size: 16px; font-weight: 700; cursor: pointer; }
       button.secondary { background: #263234; color: #fff; }
+      .receipt-card { margin-top: 18px; }
+      .receipt-card[hidden] { display: none; }
+      #receipt-image { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: 12px; background: #fff; }
+      .receipt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .receipt-actions button { margin-top: 12px; }
+      .sheet { overflow-y: auto; }
       .map-note { position: fixed; z-index: 2; bottom: 248px; left: 14px; right: 14px; text-align: center; color: white; text-shadow: 0 1px 5px #000; pointer-events: none; }
       .sheet.collapsed ~ .map-note { display: none; }
       .sheet.collapsed .details, .sheet.collapsed .rider, .sheet.collapsed #hint, .sheet.collapsed #error { display: none; }
+      .sheet.collapsed .receipt-card { display: none; }
       .error { color: #ffb6a9; }
       .marker { width: 18px; height: 18px; border: 3px solid white; border-radius: 50%; background: #20c66b; box-shadow: 0 1px 8px #0009; }
       @media (min-width: 700px) {
@@ -64,6 +71,14 @@
       <div id="rider" class="rider"></div>
       <p id="hint" class="hint">The live map appears when your rider starts sharing their location.</p>
       <p id="error" class="error" role="status"></p>
+      <section id="receipt-card" class="receipt-card" hidden aria-label="Payment receipt">
+        <h2>Payment receipt</h2>
+        <img id="receipt-image" alt="Foodie order receipt">
+        <div class="receipt-actions">
+          <button id="receipt-download" type="button">Download</button>
+          <button id="receipt-share" class="secondary" type="button">Share</button>
+        </div>
+      </section>
       <button id="view-map" type="button">Order details</button>
     </main>
     <p class="map-note">Your rider’s live location will appear here</p>
@@ -81,6 +96,53 @@
         }
         sessionStorage.setItem("foodieTrackingToken", token);
         history.replaceState(null, "", location.pathname);
+        let receiptBlob = null;
+        let receiptObjectUrl = null;
+        let receiptOrderId = null;
+
+        function receiptFilename() {
+          return `foodie-receipt-${receiptOrderId}.png`;
+        }
+
+        function downloadReceipt() {
+          if (!receiptBlob || !receiptObjectUrl || !receiptOrderId) return;
+          const link = document.createElement("a");
+          link.href = receiptObjectUrl;
+          link.download = receiptFilename();
+          link.click();
+        }
+
+        async function shareReceipt() {
+          if (!receiptBlob || !receiptOrderId) return;
+          const file = new File([receiptBlob], receiptFilename(), { type: "image/png" });
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: "Foodie receipt" });
+              return;
+            } catch (error) {
+              if (error.name === "AbortError") return;
+            }
+          }
+          downloadReceipt();
+        }
+
+        async function showReceipt(order) {
+          if (!order.receiptUrl || !order.id || receiptOrderId === order.id) return;
+          const response = await fetch(order.receiptUrl, {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          });
+          if (!response.ok) throw new Error("The receipt is temporarily unavailable.");
+          receiptBlob = await response.blob();
+          receiptOrderId = order.id;
+          if (receiptObjectUrl) URL.revokeObjectURL(receiptObjectUrl);
+          receiptObjectUrl = URL.createObjectURL(receiptBlob);
+          document.getElementById("receipt-image").src = receiptObjectUrl;
+          document.getElementById("receipt-card").hidden = false;
+        }
+
+        document.getElementById("receipt-download").addEventListener("click", downloadReceipt);
+        document.getElementById("receipt-share").addEventListener("click", shareReceipt);
 
         const map = L.map("map", { zoomControl: false }).setView([6.45, 7.5], 13);
         L.control.zoom({ position: "topright" }).addTo(map);
@@ -124,6 +186,7 @@
             setText("status", statusLabel(data.order.status));
             setText("restaurant", data.order.restaurantName);
             setText("address", data.order.deliveryAddress);
+            if (data.order.receiptUrl) await showReceipt(data.order);
             const rider = document.getElementById("rider");
             rider.replaceChildren();
             if (data.driver) {

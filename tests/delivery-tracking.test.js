@@ -287,6 +287,116 @@ test("tracking API rejects requests without bearer tokens", async () => {
   assert.equal(result.body.error, "A valid tracking token is required.");
 });
 
+test("receipt image endpoint requires the matching customer tracking token", async () => {
+  const token = "c".repeat(64);
+  const order = {
+    id: "order-1",
+    status: "pending_vendor",
+    restaurant_name: "Foodie Kitchen",
+    delivery_address: "1 Foodie Street",
+    driver_id: null,
+    payment_status: "paid",
+    receipt_url: "https://example.com/api/tracking/receipt/order-1",
+    receipt_storage_path: "order-1/receipt.png",
+  };
+  let downloadedPath;
+  const routes = new Map();
+  const supabase = {
+    from(table) {
+      if (table === "delivery_tracking") {
+        let column;
+        let value;
+        return {
+          select() {
+            return this;
+          },
+          eq(key, match) {
+            column = key;
+            value = match;
+            return this;
+          },
+          async maybeSingle() {
+            return {
+              data:
+                column === "customer_token_hash" &&
+                value === hashTrackingToken(token)
+                  ? { order_id: order.id }
+                  : null,
+              error: null,
+            };
+          },
+        };
+      }
+      assert.equal(table, "orders");
+      return {
+        select() {
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        async maybeSingle() {
+          return { data: order, error: null };
+        },
+      };
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, "foodie-receipts");
+        return {
+          async download(path) {
+            downloadedPath = path;
+            return { data: new Blob(["png bytes"]), error: null };
+          },
+        };
+      },
+    },
+  };
+  const app = {
+    get(route, handler) {
+      routes.set(`GET ${route}`, handler);
+    },
+    post() {},
+  };
+  setupTrackingRoutes(app, { supabase });
+
+  const response = { statusCode: 200, body: null };
+  const res = {
+    set() {
+      return this;
+    },
+    type(contentType) {
+      response.contentType = contentType;
+      return this;
+    },
+    status(statusCode) {
+      response.statusCode = statusCode;
+      return this;
+    },
+    json(body) {
+      response.body = body;
+      return this;
+    },
+    send(body) {
+      response.body = body;
+      return this;
+    },
+  };
+
+  await routes.get("GET /api/tracking/receipt/:orderId")(
+    {
+      get: () => `Bearer ${token}`,
+      params: { orderId: order.id },
+    },
+    res,
+  );
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.contentType, "png");
+  assert.equal(response.body.toString(), "png bytes");
+  assert.equal(downloadedPath, "order-1/receipt.png");
+});
+
 test("driver assignment sends separate rider and customer tracking links", async () => {
   const sentMessages = [];
   const handlers = createDispatchHandlers({

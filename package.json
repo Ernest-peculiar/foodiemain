@@ -5,13 +5,15 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "tunnel": "ngrok http 3000"
+    "tunnel": "ngrok http 3000",
+    "test": "node --test",
+    "samples:receipts": "node scripts/render-receipt-samples.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.8",
     "dotenv": "^16.4.1",
     "express": "^4.21.2",
-    "form-data": "^4.0.0",
+    "playwright": "^1.65.1",
     "sharp": "^0.35.4",
     "ws": "^8.21.0"
   },

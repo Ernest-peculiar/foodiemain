@@ -55,6 +55,7 @@ create table if not exists orders (
   subtotal numeric(10,2) not null default 0,
   delivery_fee numeric(10,2) not null default 0,
   payment_processing_fee numeric(10,2) not null default 0,
+  discount numeric(10,2),
   total numeric(10,2) not null default 0,
   delivery_address text,
   -- 'pending_payment' added: an order now exists in this state from the
@@ -78,6 +79,9 @@ create table if not exists orders (
   delivery_code_attempts integer not null default 0,
   estimated_prep_time_minutes integer,
   delivery_photo_url text,
+  receipt_url text,
+  receipt_storage_path text,
+  receipt_sent_at timestamptz,
   customer_confirmed_at timestamptz,
   updated_at timestamptz not null default now()
 );

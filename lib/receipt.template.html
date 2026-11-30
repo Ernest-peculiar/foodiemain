@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foodie receipt</title>
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url("../public/assets/fonts/BricolageGrotesque-Variable.ttf") format("truetype");font-style:normal;font-weight:200 800;font-display:block}
+:root{--green:#122311;--orange:#D64504;--lime:#B4DA49;--cream:#DAD2C7;--ink:#1d1d1b;--muted:#3a3a38}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff}
+body{width:540px;font-family:"Bricolage Grotesque","Inter",system-ui,"DejaVu Sans",sans-serif;color:var(--ink);padding:34px 28px 40px}
+.logo{display:block;margin:0 auto;width:210px;height:92px;border-radius:14px;background:var(--green) url("../public/assets/foodie-logo-wordmark.jpg") center/172px auto no-repeat}
+.title{display:flex;align-items:center;justify-content:center;gap:12px;margin:30px 0 24px;font-weight:800;font-size:31px;letter-spacing:.01em;color:var(--green)}
+.title svg{width:34px;height:34px}
+.hero{border-radius:26px;padding:36px 20px 38px;text-align:center;color:#fff;background-color:var(--orange);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><g fill='%23BF3C03' transform='rotate(-20 60 60)'><circle cx='30' cy='30' r='17'/><circle cx='90' cy='90' r='17'/></g><g fill='%23D64504' transform='rotate(-20 60 60)'><circle cx='42' cy='18' r='7'/><circle cx='102' cy='78' r='7'/></g></svg>");background-size:120px}
+.hero .l{font-size:24px;font-weight:500;opacity:.95}
+.hero .a{font-size:62px;font-weight:800;margin-top:14px;letter-spacing:.005em;line-height:1}
+h3{margin:34px 0 14px;font-size:17px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--green)}
+h4{margin:22px 0 4px;font-size:18px;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:11px 0;font-size:17px}
+.row span:first-child{color:var(--muted);font-weight:400}
+.row span:last-child{font-weight:700;text-align:right;max-width:62%}
+.row.total{border-top:2px solid var(--green);margin-top:8px;padding-top:16px;font-size:19px}
+.row.total span:first-child{font-weight:800;color:var(--green)}
+hr{border:0;border-top:2px dashed #d9d9d4;margin:20px 0 6px}
+.pill{background:var(--lime);color:var(--green);border-radius:999px;padding:3px 14px;font-weight:800;font-size:15px;letter-spacing:.04em}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink);margin:0 8px 1px}
+.thanks{margin-top:34px;text-align:center;font-weight:800;font-size:17px;letter-spacing:.02em;color:var(--orange)}
+.tag{margin-top:8px;text-align:center;font-size:15px;font-weight:700}
+.tag i{font-style:normal}.tag .a{color:#7FA10F}.tag .b{color:var(--orange)}.tag .c{color:#7FA10F}
+.row span{min-width:0;overflow-wrap:anywhere}
+.row span:first-child{flex:1 1 auto}
+.row span:last-child{flex:0 1 auto}
+</style>
+</head>
+<body>
+<div class="logo" role="img" aria-label="Foodie"></div>
+<div class="title"><svg viewBox="0 0 100 100"><defs><mask id="m"><rect width="100" height="100" fill="#fff"/><g fill="#000"><circle cx="76" cy="20" r="11"/><circle cx="62" cy="10" r="9"/><circle cx="88" cy="34" r="9"/></g></mask></defs><circle cx="50" cy="52" r="46" fill="#D64504" mask="url(#m)"/></svg>ORDER PAYMENT</div>
+<div class="hero"><div class="l">You paid:</div><div class="a">{{total}}</div></div>
+
+<h3>Order summary</h3>
+{{orderRows}}
+<div class="row total"><span>Total paid:</span><span>{{total}}</span></div>
+<hr>
+<h4>Delivery Details</h4>
+{{deliveryRows}}
+<hr>
+<h4>Payment Details</h4>
+{{paymentRows}}
+<hr>
+{{dateRow}}
+
+<div class="thanks">THANK YOU FOR CHOOSING FOODIE!</div>
+<div class="tag"><i class="a">Crave it.</i> <i class="b">Chat it.</i> <i class="c">Get it.</i></div>
+</body>
+</html>

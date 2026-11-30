@@ -16,10 +16,40 @@ This project is a starter WhatsApp Business API bot for the Foodie concept.
    ```bash
    npm install
    ```
-4. Start the server:
+4. Install the Playwright Chromium runtime used for server-rendered receipts:
+   ```bash
+   npx playwright install chromium
+   ```
+   If Chromium is installed elsewhere, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`
+   to its executable path.
+5. Start the server:
    ```bash
    npm start
    ```
+
+To verify Chromium can launch, run this from the project folder:
+
+```bash
+node -e "const {chromium}=require('playwright'); (async()=>{const browser=await chromium.launch(); console.log('Chromium works'); await browser.close();})().catch(error=>{console.error(error); process.exit(1);})"
+```
+
+## Deploying on Render
+
+The repository's `Dockerfile` uses the official Playwright image matching the
+Playwright version in `package-lock.json`. It includes Chromium and the Linux
+libraries Chromium needs, so Render does not need to download or set them up
+separately.
+
+When creating the Render web service, select **Docker** as the environment,
+use this repository, and set the Dockerfile path to `./Dockerfile`. The
+Dockerfile installs production dependencies and starts the app with `npm
+start`. Do not put secret values in the Dockerfile.
+
+If the current Render service uses the Node environment, create and test a
+Docker-based service before directing Paystack and WhatsApp webhooks to it.
+Copy the current service's environment variables into the new service's
+Environment settings, and set `PUBLIC_URL` to the new service's public HTTPS
+address. Keep the existing service active until the new one has been checked.
 
 ## Admin dashboard access
 
@@ -50,6 +80,9 @@ Before enabling tracking on an existing Supabase database, apply
 `migrations/003_delivery_confirmation_code.sql` in the Supabase SQL editor.
 Apply `migrations/004_vendor_order_notifications.sql` as well so failed vendor
 WhatsApp notifications can be retried safely when Paystack resends its webhook.
+Apply `migrations/005_order_receipts.sql` to add private receipt storage and
+the receipt URL fields. The customer tracking link uses its existing access
+token to retrieve the stored PNG.
 The tracking table stores only hashed access tokens and the latest rider
 location; row-level security is enabled, and the server accesses it using the
 service-role key.
