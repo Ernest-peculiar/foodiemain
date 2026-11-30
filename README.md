@@ -44,7 +44,16 @@ npm install && npx playwright install chromium
 
 This installs the project dependencies and downloads Chromium without trying
 to install Linux system packages as root. Do not add `--with-deps` to this
-command on Render. Set the Start Command to:
+command on Render.
+
+In the Render service's **Environment** settings, add:
+
+```text
+PLAYWRIGHT_BROWSERS_PATH=0
+```
+
+This keeps Playwright's downloaded browser with the installed project files
+so it is available when the service starts. Set the Start Command to:
 
 ```bash
 npm start
