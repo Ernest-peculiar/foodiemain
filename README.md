@@ -39,11 +39,12 @@ Use Render's **Node** environment; Docker is not required. Set the Render
 service's Build Command to:
 
 ```bash
-npm ci && npx playwright install --with-deps chromium
+npm install && npx playwright install chromium
 ```
 
-This installs the project dependencies, Chromium, and Chromium's Linux system
-dependencies during deployment. Set the Start Command to:
+This installs the project dependencies and downloads Chromium without trying
+to install Linux system packages as root. Do not add `--with-deps` to this
+command on Render. Set the Start Command to:
 
 ```bash
 npm start
