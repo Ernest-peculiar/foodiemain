@@ -1,7 +1,0 @@
-.git
-.env
-.env.*
-node_modules
-npm-debug.log*
-samples
-tests

@@ -35,21 +35,23 @@ node -e "const {chromium}=require('playwright'); (async()=>{const browser=await 
 
 ## Deploying on Render
 
-The repository's `Dockerfile` uses the official Playwright image matching the
-Playwright version in `package-lock.json`. It includes Chromium and the Linux
-libraries Chromium needs, so Render does not need to download or set them up
-separately.
+Use Render's **Node** environment; Docker is not required. Set the Render
+service's Build Command to:
 
-When creating the Render web service, select **Docker** as the environment,
-use this repository, and set the Dockerfile path to `./Dockerfile`. The
-Dockerfile installs production dependencies and starts the app with `npm
-start`. Do not put secret values in the Dockerfile.
+```bash
+npm ci && npx playwright install --with-deps chromium
+```
 
-If the current Render service uses the Node environment, create and test a
-Docker-based service before directing Paystack and WhatsApp webhooks to it.
-Copy the current service's environment variables into the new service's
-Environment settings, and set `PUBLIC_URL` to the new service's public HTTPS
-address. Keep the existing service active until the new one has been checked.
+This installs the project dependencies, Chromium, and Chromium's Linux system
+dependencies during deployment. Set the Start Command to:
+
+```bash
+npm start
+```
+
+Keep the service's existing environment variables in Render's Environment
+settings. Do not put secrets in this repository. For a test deployment, set
+`PUBLIC_URL` to that service's public HTTPS address.
 
 ## Admin dashboard access
 
