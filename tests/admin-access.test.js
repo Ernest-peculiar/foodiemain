@@ -129,6 +129,47 @@ test("team credentials cannot fetch advanced dashboard data", async () => {
   }
 });
 
+test("admin stats include the exact total number of registered users", async () => {
+  const supabase = {
+    from(table) {
+      const result =
+        table === "messages"
+          ? { data: [], error: null }
+          : table === "profiles"
+            ? { count: 42, data: null, error: null }
+            : table === "orders"
+              ? { data: [], error: null }
+              : { data: [], error: null };
+      return {
+        select(_columns, options) {
+          if (table === "profiles") {
+            assert.deepEqual(options, { count: "exact", head: true });
+          }
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        gte() {
+          return this;
+        },
+        then(resolve, reject) {
+          return Promise.resolve(result).then(resolve, reject);
+        },
+      };
+    },
+  };
+  const routes = createAdminHarness({ supabase });
+  const { res } = await callRoute(
+    routes.get("GET /admin/api/stats"),
+    "owner",
+    "owner-secret",
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.userCount, 42);
+});
+
 test("team credentials are accepted for vendor and driver registration", async () => {
   const routes = createAdminHarness();
   for (const route of [
