@@ -39,24 +39,17 @@ Use Render's **Node** environment; Docker is not required. Set the Render
 service's Build Command to:
 
 ```bash
-npm install && npx playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH=0 npm install && PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium
 ```
 
 This installs the project dependencies and downloads Chromium without trying
 to install Linux system packages as root. Do not add `--with-deps` to this
-command on Render.
-
-In the Render service's **Environment** settings, add:
-
-```text
-PLAYWRIGHT_BROWSERS_PATH=0
-```
-
-This keeps Playwright's downloaded browser with the installed project files
-so it is available when the service starts. Set the Start Command to:
+command on Render. Setting `PLAYWRIGHT_BROWSERS_PATH=0` in both commands keeps
+the browser with the project files so it is available when the service starts.
+Set the Start Command to:
 
 ```bash
-npm start
+PLAYWRIGHT_BROWSERS_PATH=0 npm start
 ```
 
 Keep the service's existing environment variables in Render's Environment
